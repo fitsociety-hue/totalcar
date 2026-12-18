@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>강동어울림 차량통합관리</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<script src="config.js"></script>
+<style>
+  :root {
+    --bg: #F2F2F7;
+    --surface: #FFFFFF;
+    --surface-2: #F9F9FB;
+    --glass: rgba(242, 242, 247, 0.84);
+    --text: #1C1C1E;
+    --text-2: #48484A;
+    --text-3: #8E8E93;
+    --blue: #007AFF;
+    --blue-soft: rgba(0, 122, 255, 0.11);
+    --green: #248A3D;
+    --green-soft: rgba(52, 199, 89, 0.14);
+    --orange: #C93400;
+    --orange-soft: rgba(255, 149, 0, 0.14);
+    --red: #D70015;
+    --red-soft: rgba(255, 59, 48, 0.13);
+    --sep: rgba(60, 60, 67, 0.12);
+    --shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+    --radius: 18px;
+    --fs-base: 16px;
+    --fs-sm: 14px;
+    --fs-lg: 20px;
+    --fs-xl: 25px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-contrast="high"]) {
+      --bg: #000000;
+      --surface: #1C1C1E;
+      --surface-2: #2C2C2E;
+      --glass: rgba(28, 28, 30, 0.86);
+      --text: #FFFFFF;
+      --text-2: #D1D1D6;
+      --text-3: #8E8E93;
+      --blue: #0A84FF;
+      --blue-soft: rgba(10, 132, 255, 0.18);
+      --green: #30D158;
+      --green-soft: rgba(48, 209, 88, 0.18);
+      --orange: #FF9F0A;
+      --orange-soft: rgba(255, 159, 10, 0.18);
+      --red: #FF453A;
+      --red-soft: rgba(255, 69, 58, 0.18);
+      --sep: rgba(255, 255, 255, 0.14);
+      --shadow: 0 2px 14px rgba(0, 0, 0, 0.4);
+    }
+  }
+
+  html[data-contrast="high"] {
+    --bg: #000000;
+    --surface: #111111;
+    --surface-2: #1E1E1E;
+    --glass: rgba(0, 0, 0, 0.94);
+    --text: #FFFFFF;
+    --text-2: #FFFF00;
+    --text-3: #E5E5EA;
+    --blue: #409CFF;
+    --blue-soft: #003A75;
+    --green: #30D158;
+    --green-soft: #00441B;
+    --orange: #FFD60A;
+    --orange-soft: #4D3800;
+    --red: #FF6961;
+    --red-soft: #540008;
+    --sep: #FFFFFF;
+    --shadow: none;
+  }
+
+  html[data-size="lg"] { --fs-base: 18px; --fs-sm: 16px; --fs-lg: 22px; --fs-xl: 28px; }
+  html[data-size="xl"] { --fs-base: 21px; --fs-sm: 18px; --fs-lg: 25px; --fs-xl: 31px; }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", sans-serif;
+    font-size: var(--fs-base); line-height: 1.5;
+    overflow-x: hidden;
+  }
+
+  /* Sticky Cupertino Top Bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 40;
+    background: var(--glass);
+    backdrop-filter: saturate(180%) blur(20px);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    border-bottom: 1px solid var(--sep);
+    padding: 10px 16px;
+  }
+  .topbar-inner {
+    max-width: 1060px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 700; font-size: var(--fs-base); letter-spacing: -0.02em;
+  }
+  .brand-badge {
+    background: var(--blue); color: #fff;
+    font-size: 12px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px;
+  }
+  .top-actions {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .pill-btn {
+    border: 1px solid var(--sep);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 7px 11px; border-radius: 999px;
+    cursor: pointer; min-height: 36px;
+    display: inline-flex; align-items: center; gap: 4px;
+    text-decoration: none;
+  }
+  .pill-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .pill-btn.user-pill { background: var(--blue-soft); color: var(--blue); border-color: transparent; }
+  html[data-contrast="high"] .pill-btn { border-width: 2px; border-color: var(--sep); }
+
+  /* Container */
+  .wrap {
+    max-width: 1060px; margin: 0 auto;
+    padding: 14px 16px calc(36px + env(safe-area-inset-bottom));
+    min-width: 0;
+  }
+
+  /* Navigation Tabs */
+  .nav-scroll {
+    display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 12px;
+    scrollbar-width: none; min-width: 0;
+  }
+  .nav-scroll::-webkit-scrollbar { display: none; }
+  .nav-tab {
+    flex: 0 0 auto;
+    border: 1px solid var(--sep);
+    background: var(--surface);
+    color: var(--text-2);
+    font-family: inherit; font-size: var(--fs-sm); font-weight: 600;
+    padding: 10px 16px; border-radius: 999px;
+    cursor: pointer; min-height: 44px;
+    display: inline-flex; align-items: center; gap: 6px;
+    white-space: nowrap;
+  }
+  .nav-tab.active {
+    background: var(--blue); color: #fff; border-color: var(--blue);
+    box-shadow: 0 3px 10px rgba(0, 122, 255, 0.25);
+  }
+
+  /* Subtabs */
+  .subtabs {
+    display: flex; gap: 6px; background: var(--surface);
+    border: 1px solid var(--sep); border-radius: 14px; padding: 4px;
+    margin-bottom: 14px;
+  }
+  .subtab {
+    flex: 1; border: none; background: transparent; color: var(--text-2);
+    font-family: inherit; font-size: var(--fs-sm); font-weight: 600;
+    padding: 9px 10px; border-radius: 10px; cursor: pointer; min-height: 40px;
+  }
+  .subtab.active { background: var(--blue-soft); color: var(--blue); }
+
+  /* Cards & Grids */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--sep);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+    min-width: 0;
+  }
+  .card-title {
+    font-size: var(--fs-lg); font-weight: 700; margin: 0 0 12px;
+    letter-spacing: -0.02em; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (min-width: 720px) {
+    .kpi-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--sep);
+    border-radius: 16px; padding: 14px; box-shadow: var(--shadow);
+  }
+  .kpi-label { font-size: var(--fs-sm); color: var(--text-3); font-weight: 600; }
+  .kpi-val { font-size: var(--fs-xl); font-weight: 800; margin-top: 4px; letter-spacing: -0.02em; }
+  .kpi-sub { font-size: 13px; color: var(--text-2); margin-top: 2px; }
+
+  /* Badges */
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  }
+  .b-blue { background: var(--blue-soft); color: var(--blue); }
+  .b-green { background: var(--green-soft); color: var(--green); }
+  .b-orange { background: var(--orange-soft); color: var(--orange); }
+  .b-red { background: var(--red-soft); color: var(--red); }
+  .b-gray { background: var(--surface-2); color: var(--text-2); border: 1px solid var(--sep); }
+
+  /* Forms */
+  .form-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+  @media (min-width: 640px) { .form-grid.cols-2 { grid-template-columns: 1fr 1fr; } }
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .field label { font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
+  input, select, textarea {
+    width: 100%; min-height: 44px; padding: 10px 12px;
+    border-radius: 12px; border: 1px solid var(--sep);
+    background: var(--surface-2); color: var(--text);
+    font-family: inherit; font-size: var(--fs-base);
+  }
+  textarea { min-height: 82px; resize: vertical; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--blue); border-color: var(--blue); }
+
+  .btn {
+    border: none; border-radius: 12px; min-height: 44px; padding: 10px 16px;
+    font-family: inherit; font-size: var(--fs-sm); font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    text-decoration: none;
+  }
+  .btn-primary { background: var(--blue); color: #fff; }
+  .btn-soft { background: var(--blue-soft); color: var(--blue); }
+  .btn-green { background: var(--green-soft); color: var(--green); }
+  .btn-red { background: var(--red-soft); color: var(--red); }
+  .btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--sep); }
+  .btn-sm { min-height: 36px; padding: 6px 12px; font-size: 13px; border-radius: 10px; }
+
+  /* List rows */
+  .item-list { display: flex; flex-direction: column; gap: 10px; }
+  .item-row {
+    background: var(--surface-2); border: 1px solid var(--sep);
+    border-radius: 14px; padding: 13px 14px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .item-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .item-title { font-weight: 700; font-size: var(--fs-base); }
+  .item-meta { font-size: var(--fs-sm); color: var(--text-2); }
+  .item-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
+  /* Alert / Callout banner */
+  .callout {
+    border-radius: 14px; padding: 12px 14px; margin-bottom: 12px;
+    border: 1px solid var(--sep); display: flex; flex-direction: column; gap: 4px;
+  }
+  .callout.info { background: var(--blue-soft); }
+  .callout.warn { background: var(--orange-soft); }
+  .callout.danger { background: var(--red-soft); }
+
+  /* Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom));
+    transform: translateX(-50%); z-index: 90;
+    background: #1C1C1E; color: #fff; padding: 12px 18px;
+    border-radius: 999px; font-size: var(--fs-sm); font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    display: none; max-width: 92vw; text-align: center;
+  }
+  .toast.show { display: block; }
+
+  /* Modal / Sheet */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 80;
+    background: rgba(0, 0, 0, 0.45);
+    display: none; align-items: flex-end; justify-content: center; padding: 12px;
+  }
+  @media (min-width: 640px) { .modal-backdrop { align-items: center; } }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    width: 100%; max-width: 480px; max-height: 88vh; overflow-y: auto;
+    background: var(--surface); border-radius: 22px; padding: 18px;
+    border: 1px solid var(--sep); box-shadow: 0 16px 40px rgba(0,0,0,0.25);
+  }
+
+  /* Approval & Print table */
+  .approval-line {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 10px 0;
+  }
+  .appr-box {
+    border: 1px solid var(--sep); border-radius: 12px; padding: 10px 8px;
+    text-align: center; background: var(--surface-2);
+  }
+  .appr-step { font-size: 12px; color: var(--text-3); font-weight: 700; }
+  .appr-name { font-size: var(--fs-sm); font-weight: 700; margin-top: 3px; }
+  .appr-state { font-size: 12px; margin-top: 3px; }
+
+  .table-wrap { overflow-x: auto; min-width: 0; }
+  table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+  th, td { border-bottom: 1px solid var(--sep); padding: 9px 8px; text-align: left; white-space: nowrap; }
+  th { color: var(--text-3); font-weight: 700; }
+
+  @media print {
+    .topbar, .nav-scroll, .no-print, .toast, .modal-backdrop { display: none !important; }
+    body, .card { background: #fff !important; color: #000 !important; box-shadow: none !important; border-color: #ccc !important; }
+    .wrap { padding: 0; max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span>강동어울림복지관 · 차량통합관리</span>
+      <span class="brand-badge">v1.1</span>
+    </div>
+    <div class="top-actions">
+      <button class="pill-btn" data-size-btn="md" onclick="setFontSize('md')">가</button>
+      <button class="pill-btn" data-size-btn="lg" onclick="setFontSize('lg')">가+</button>
+      <button class="pill-btn" data-size-btn="xl" onclick="setFontSize('xl')">가++</button>
+      <button class="pill-btn" id="contrastBtn" onclick="toggleContrast()">고대비</button>
+      <button class="pill-btn user-pill" id="userPill" onclick="openUserModal()">김용필 · 팀장 ▾</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <nav class="nav-scroll" aria-label="주요 메뉴">
+    <button class="nav-tab active" data-tab="dashboard" onclick="switchTab('dashboard')">📊 대시보드</button>
+    <button class="nav-tab" data-tab="requests" onclick="switchTab('requests')">📅 운행신청</button>
+    <button class="nav-tab" data-tab="logs" onclick="switchTab('logs')">📝 운행일지</button>
+    <button class="nav-tab" data-tab="maint" onclick="switchTab('maint')">🔧 유지보수</button>
+    <button class="nav-tab" data-tab="vehicles" onclick="switchTab('vehicles')">🚐 차량·보험</button>
+  </nav>
+
+  <section id="view-dashboard"></section>
+  <section id="view-requests" style="display:none"></section>
+  <section id="view-logs" style="display:none"></section>
+  <section id="view-maint" style="display:none"></section>
+  <section id="view-vehicles" style="display:none"></section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<div id="userModal" class="modal-backdrop" onclick="if(event.target===this) closeUserModal()">
+  <div class="modal">
+    <div class="card-title" style="margin-bottom:10px">
+      <span>👤 사용자 · 권한 전환</span>
+      <button class="pill-btn" onclick="closeUserModal()">닫기</button>
+    </div>
+    <p class="item-meta" style="margin:0 0 10px">역할별 화면을 바로 확인하거나, 고유 ID/비밀번호로 로그인·회원가입할 수 있습니다. (초기 비밀번호: <code>1234</code>)</p>
+    <div id="quickUserList" class="item-list" style="margin-bottom:14px"></div>
+
+    <div class="subtabs">
+      <button class="subtab active" id="authTabLogin" onclick="switchAuthMode('login')">ID 로그인</button>
+      <button class="subtab" id="authTabReg" onclick="switchAuthMode('register')">직원 회원가입</button>
+    </div>
+    <form id="loginForm" class="form-grid" onsubmit="handleLogin(event)">
+      <div class="field"><label>고유 ID (4자리)</label><input id="loginUid" placeholder="예: 1001" required></div>
+      <div class="field"><label>비밀번호</label><input id="loginPw" type="password" placeholder="비밀번호" required></div>
+      <button class="btn btn-primary" type="submit">로그인</button>
+    </form>
+    <form id="regForm" class="form-grid" style="display:none" onsubmit="handleRegister(event)">
+      <div class="field"><label>이름</label><input id="regName" required></div>
+      <div class="field"><label>팀명</label>
+        <select id="regTeam">
+          <option>전략기획팀</option><option>지역연계팀</option><option>맞춤지원팀</option>
+          <option>건강문화팀</option><option>성장지원팀</option><option>미래경영팀</option><option>사무국</option>
+        </select>
+      </div>
+      <div class="field"><label>직위</label>
+        <select id="regPos">
+          <option>팀원</option><option>팀장</option><option>차량담당자</option><option>사무국장</option><option>관장</option>
+        </select>
+      </div>
+      <div class="field"><label>연락처</label><input id="regPhone" placeholder="010-0000-0000"></div>
+      <div class="field"><label>워크스페이스 이메일</label><input id="regEmail" placeholder="name@gde.or.kr"></div>
+      <div class="field"><label>비밀번호 (4자리 이상)</label><input id="regPw" type="password" required minlength="4"></div>
+      <button class="btn btn-primary" type="submit">회원가입 완료</button>
+    </form>
+  </div>
+</div>
+
+<script>
+let STATE = window.initialData || { users:[], vehicles:[], insurances:[], requests:[], logs:[], fuel:[], maintenance:[], accidents:[], approvals:[], notifications:[] };
+let ACTIVE_TAB = "dashboard";
+let MAINT_SUB = "fuel";
+let LOG_PERIOD = "month";
+let LOG_VEH = "전체";
+let CUR_USER = null;
+
+function initPrefs() {
+  const sz = localStorage.getItem("gdv_font_size") || "md";
+  setFontSize(sz, true);
+  if (localStorage.getItem("gdv_contrast") === "high") {
+    document.documentElement.setAttribute("data-contrast", "high");
+    document.getElementById("contrastBtn").classList.add("active");
+  }
+  const savedUid = localStorage.getItem("gdv_user_id") || "1001";
+  CUR_USER = STATE.users.find(u => u.user_id === savedUid) || STATE.users[0] || { user_id:"1001", name:"김용필", team:"전략기획팀", position:"팀장" };
+  updateUserPill();
+}
+
+function setFontSize(sz, skipSave) {
+  if (sz === "md") document.documentElement.removeAttribute("data-size");
+  else document.documentElement.setAttribute("data-size", sz);
+  document.querySelectorAll("[data-size-btn]").forEach(b => b.classList.toggle("active", b.dataset.sizeBtn === sz));
+  if (!skipSave) localStorage.setItem("gdv_font_size", sz);
+}
+
+function toggleContrast() {
+  const isHigh = document.documentElement.getAttribute("data-contrast") === "high";
+  if (isHigh) {
+    document.documentElement.removeAttribute("data-contrast");
+    localStorage.setItem("gdv_contrast", "normal");
+    document.getElementById("contrastBtn").classList.remove("active");
+  } else {
+    document.documentElement.setAttribute("data-contrast", "high");
+    localStorage.setItem("gdv_contrast", "high");
+    document.getElementById("contrastBtn").classList.add("active");
+  }
+}
+
+function updateUserPill() {
+  document.getElementById("userPill").textContent = `${CUR_USER.name} · ${CUR_USER.position} ▾`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+}
+
+const GAS_URL = (window.TOTALCAR_CONFIG && window.TOTALCAR_CONFIG.GAS_URL) || "";
+let GAS_STATUS = "connecting";
+
+const ACTION_MAP = {
+  "api/auth/login": "login",
+  "api/auth/register": "register",
+  "api/vehicles": "add_vehicle",
+  "api/vehicles/status": "update_vehicle_status",
+  "api/insurance": "add_insurance",
+  "api/requests": "create_request",
+  "api/requests/decide": "decide_request",
+  "api/logs": "save_log",
+  "api/fuel": "add_fuel",
+  "api/maintenance": "add_maintenance",
+  "api/accidents": "add_accident",
+  "api/approvals": "add_approval",
+  "api/notifications/read": "read_notifs"
+};
+
+async function loadFromGas() {
+  if (!GAS_URL) return;
+  try {
+    const res = await fetch(GAS_URL + "?action=load&t=" + Date.now());
+    const text = await res.text();
+    const data = JSON.parse(text);
+    if (data && data.ok && data.state) {
+      STATE = data.state;
+      GAS_STATUS = "ok";
+      initPrefs();
+      render();
+      return;
+    }
+    GAS_STATUS = "error";
+  } catch (e) {
+    GAS_STATUS = "auth_required";
+    render();
+  }
+}
+
+async function apiPost(path, payload) {
+  const action = ACTION_MAP[path] || path;
+  const res = await fetch(GAS_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action, data: payload || {} })
+  });
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch (_) {
+    throw new Error("GAS 응답을 읽을 수 없습니다. 웹 앱 액세스 권한을 '모든 사용자'로 설정해 주세요.");
+  }
+  if (!data.ok) throw new Error(data.error || "처리 중 오류가 발생했습니다.");
+  if (data.state) STATE = data.state;
+  return data;
+}
+
+function fmtWon(n) { return Number(n || 0).toLocaleString("ko-KR") + "원"; }
+function fmtKm(n) { return Number(n || 0).toLocaleString("ko-KR") + " km"; }
+function todayStr() { return new Date().toISOString().slice(0, 10); }
+function curMonthStr() { return new Date().toISOString().slice(0, 7); }
+
+function dDay(dateStr) {
+  if (!dateStr) return null;
+  const target = new Date(dateStr + "T00:00:00");
+  const now = new Date(todayStr() + "T00:00:00");
+  return Math.round((target - now) / 86400000);
+}
+
+function statusBadge(st) {
+  if (st === "운행가능" || st === "승인" || st === "작성완료") return `<span class="badge b-green">${st}</span>`;
+  if (st === "대기" || st === "정비중" || st === "미작성") return `<span class="badge b-orange">${st}</span>`;
+  if (st === "반려" || st === "사고처리중" || st === "폐차") return `<span class="badge b-red">${st}</span>`;
+  return `<span class="badge b-gray">${st}</span>`;
+}
+
+function isApprover() {
+  return ["차량담당자", "팀장", "사무국장", "관장"].includes(CUR_USER.position);
+}
+
+function isManager() {
+  return ["차량담당자", "사무국장", "관장"].includes(CUR_USER.position);
+}
+
+function switchTab(tab) {
+  ACTIVE_TAB = tab;
+  document.querySelectorAll(".nav-tab").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+  ["dashboard", "requests", "logs", "maint", "vehicles"].forEach(t => {
+    document.getElementById("view-" + t).style.display = (t === tab) ? "" : "none";
+  });
+  render();
+}
+
+function render() {
+  if (ACTIVE_TAB === "dashboard") renderDashboard();
+  else if (ACTIVE_TAB === "requests") renderRequests();
+  else if (ACTIVE_TAB === "logs") renderLogs();
+  else if (ACTIVE_TAB === "maint") renderMaint();
+  else if (ACTIVE_TAB === "vehicles") renderVehicles();
+}
+
+/* ---------------- 1. DASHBOARD ---------------- */
+function renderDashboard() {
+  const ym = curMonthStr();
+  const availCount = STATE.vehicles.filter(v => v.status === "운행가능").length;
+  const pendingReq = STATE.requests.filter(r => r.approval_status === "대기").length;
+  const myPendingLogs = STATE.logs.filter(l => l.status === "미작성" && (isManager() || l.driver_id === CUR_USER.user_id));
+  const monthFuel = STATE.fuel.filter(f => f.date.startsWith(ym)).reduce((s, f) => s + Number(f.amount_won || 0), 0);
+  const monthMaint = STATE.maintenance.filter(m => m.in_date.startsWith(ym)).reduce((s, m) => s + Number(m.cost_total || 0), 0);
+
+  const expAlerts = STATE.vehicles.map(v => {
+    const d = dDay(v.insurance_end);
+    return (d !== null && d <= 30) ? `${v.vehicle_id} (${v.model}) 보험 만료 D-${d} (${v.insurance_end})` : null;
+  }).filter(Boolean);
+
+  const unreadNotifs = STATE.notifications.filter(n => !n.is_read);
+
+  let html = (GAS_STATUS === "auth_required") ? `<div class="callout warn"><strong>⚠️ Google Apps Script 연결 대기 중</strong><span>GAS 웹 앱 배포 시 액세스 권한을 <b>모든 사용자(Anyone)</b>로 설정하고 <code>Code.gs</code>를 배포해야 시트 데이터가 불러와집니다.</span></div>` : ``;
+  html += `
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="kpi-label">운행 가능 차량</div>
+        <div class="kpi-val">${availCount} / ${STATE.vehicles.length}대</div>
+        <div class="kpi-sub">강동어울림복지관</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">승인 대기 신청</div>
+        <div class="kpi-val">${pendingReq}건</div>
+        <div class="kpi-sub">${isManager() ? "결재 필요" : "담당자 확인 중"}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">미작성 운행일지</div>
+        <div class="kpi-val">${myPendingLogs.length}건</div>
+        <div class="kpi-sub">${myPendingLogs.length ? "반납 후 입력 필요" : "모두 완료"}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">${ym.slice(5)}월 유지비</div>
+        <div class="kpi-val">${fmtWon(monthFuel + monthMaint)}</div>
+        <div class="kpi-sub">주유 ${fmtWon(monthFuel)} · 정비 ${fmtWon(monthMaint)}</div>
+      </div>
+    </div>
+  `;
+
+  if (expAlerts.length || myPendingLogs.length || unreadNotifs.length) {
+    html += `<div class="card">
+      <div class="card-title"><span>🔔 확인이 필요한 알림</span>
+        ${unreadNotifs.length ? `<button class="btn btn-soft btn-sm" onclick="markNotifsRead()">모두 읽음</button>` : ""}
+      </div>`;
+    expAlerts.forEach(a => {
+      html += `<div class="callout warn"><strong>보험 만료 임박</strong><span>${a}</span></div>`;
+    });
+    myPendingLogs.forEach(l => {
+      html += `<div class="callout info"><strong>미작성 운행일지</strong><span>${l.date} ${l.vehicle_id} (${l.driver_name}) — 운행 후 도착 km를 입력해 주세요.</span></div>`;
+    });
+    unreadNotifs.slice(0, 4).forEach(n => {
+      html += `<div class="callout"><strong>${n.title}</strong><span class="item-meta">${n.body} (${n.created_at})</span></div>`;
+    });
+    html += `</div>`;
+  }
+
+  html += `
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><span>⚡ 빠른 실행</span></div>
+        <div class="item-actions">
+          <button class="btn btn-primary" onclick="switchTab('requests')">+ 차량 운행 신청</button>
+          <button class="btn btn-soft" onclick="switchTab('logs')">📝 운행일지 작성</button>
+          <button class="btn btn-red" onclick="switchTab('maint');MAINT_SUB='accident';renderMaint()">🚨 사고 접수·경위서</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🚐 차량 실시간 상태</span></div>
+        <div class="item-list">
+          ${STATE.vehicles.map(v => `
+            <div class="item-row">
+              <div class="item-top">
+                <span class="item-title">${v.vehicle_id} · ${v.model}</span>
+                ${statusBadge(v.status)}
+              </div>
+              <div class="item-meta">누적 ${fmtKm(v.current_mileage)} · 보험만료 ${v.insurance_end || "-"}</div>
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("view-dashboard").innerHTML = html;
+}
+
+async function markNotifsRead() {
+  try {
+    await apiPost("api/notifications/read", {});
+    render();
+    showToast("알림을 모두 읽음 처리했습니다.");
+  } catch (e) { showToast(e.message); }
+}
+
+/* ---------------- 2. DRIVE REQUESTS ---------------- */
+function renderRequests() {
+  const activeVehicles = STATE.vehicles.filter(v => v.status !== "폐차");
+  const today = todayStr();
+
+  let html = (GAS_STATUS === "auth_required") ? `<div class="callout warn"><strong>⚠️ Google Apps Script 연결 대기 중</strong><span>GAS 웹 앱 배포 시 액세스 권한을 <b>모든 사용자(Anyone)</b>로 설정하고 <code>Code.gs</code>를 배포해야 시트 데이터가 불러와집니다.</span></div>` : ``;
+  html += `
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><span>📅 차량 운행 신청</span></div>
+        <form class="form-grid" onsubmit="submitRequest(event)">
+          <div class="field">
+            <label>차량 선택</label>
+            <select id="reqVeh" onchange="updateReqConflicts()">
+              ${activeVehicles.map(v => `<option value="${v.vehicle_id}">${v.vehicle_id} (${v.model} · ${v.status})</option>`).join("")}
+            </select>
+          </div>
+          <div class="form-grid cols-2">
+            <div class="field"><label>운행 예정일</label><input id="reqDate" type="date" value="${today}" onchange="updateReqConflicts()" required></div>
+            <div class="field"><label>신청 팀</label><input id="reqTeam" value="${CUR_USER.team}" required></div>
+          </div>
+          <div class="form-grid cols-2">
+            <div class="field"><label>시작 시간</label><input id="reqStart" type="time" value="09:00" onchange="updateReqConflicts()" required></div>
+            <div class="field"><label>종료 시간</label><input id="reqEnd" type="time" value="12:00" onchange="updateReqConflicts()" required></div>
+          </div>
+          <div id="reqConflictBox"></div>
+          <div class="field"><label>운행 목적 (필수)</label><input id="reqPurpose" placeholder="예: 이용인 가정방문, 유관기관 회의" required></div>
+          <button class="btn btn-primary" type="submit">운행 신청 제출</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>📋 운행 신청 현황 (${STATE.requests.length}건)</span></div>
+        <div class="item-list">
+          ${STATE.requests.map(r => `
+            <div class="item-row">
+              <div class="item-top">
+                <span class="item-title">${r.drive_date} ${r.start_time}~${r.end_time} · ${r.vehicle_id}</span>
+                ${statusBadge(r.approval_status)}
+              </div>
+              <div class="item-meta">${r.applicant_name} (${r.team}) · ${r.purpose}</div>
+              ${r.reject_reason ? `<div class="item-meta" style="color:var(--red)">반려 사유: ${r.reject_reason}</div>` : ""}
+              ${r.approval_status === "대기" && isManager() ? `
+                <div class="item-actions">
+                  <button class="btn btn-green btn-sm" onclick="decideReq('${r.request_id}','승인')">승인 (일지 자동생성)</button>
+                  <button class="btn btn-red btn-sm" onclick="decideReqPrompt('${r.request_id}')">반려</button>
+                </div>
+              ` : ""}
+            </div>
+          `).join("")}
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById("view-requests").innerHTML = html;
+  updateReqConflicts();
+}
+
+function updateReqConflicts() {
+  const vid = document.getElementById("reqVeh")?.value;
+  const dt = document.getElementById("reqDate")?.value;
+  const st = document.getElementById("reqStart")?.value;
+  const et = document.getElementById("reqEnd")?.value;
+  const box = document.getElementById("reqConflictBox");
+  if (!box || !vid || !dt) return;
+
+  const sameDay = STATE.requests.filter(r => r.vehicle_id === vid && r.drive_date === dt && ["대기", "승인"].includes(r.approval_status));
+  const overlaps = sameDay.filter(r => !(r.end_time <= st || r.start_time >= et));
+
+  if (overlaps.length) {
+    box.innerHTML = `<div class="callout danger"><strong>⚠️ 예약 시간 중복</strong><span>${overlaps.map(o => `${o.applicant_name}(${o.start_time}~${o.end_time})`).join(", ")} 건과 겹칩니다.</span></div>`;
+  } else if (sameDay.length) {
+    box.innerHTML = `<div class="callout info"><strong>해당 날짜 기존 예약</strong><span>${sameDay.map(o => `${o.start_time}~${o.end_time} ${o.applicant_name}(${o.approval_status})`).join(" / ")}</span></div>`;
+  } else {
+    box.innerHTML = `<div class="callout"><strong>✅ 예약 가능</strong><span class="item-meta">해당 날짜에 겹치는 예약이 없습니다.</span></div>`;
+  }
+}
+
+async function submitRequest(e) {
+  e.preventDefault();
+  try {
+    await apiPost("api/requests", {
+      vehicle_id: document.getElementById("reqVeh").value,
+      drive_date: document.getElementById("reqDate").value,
+      start_time: document.getElementById("reqStart").value,
+      end_time: document.getElementById("reqEnd").value,
+      team: document.getElementById("reqTeam").value,
+      purpose: document.getElementById("reqPurpose").value,
+      applicant_id: CUR_USER.user_id,
+      applicant_name: CUR_USER.name,
+    });
+    showToast("운행 신청이 등록되었습니다.");
+    render();
+  } catch (err) { showToast(err.message); }
+}
+
+async function decideReq(rid, decision, reason="") {
+  try {
+    await apiPost("api/requests/decide", { request_id: rid, decision, approver_id: CUR_USER.user_id, reject_reason: reason });
+    showToast(decision === "승인" ? "승인 완료! 운행일지 초안이 생성되었습니다." : "반려 처리되었습니다.");
+    render();
+  } catch (err) { showToast(err.message); }
+}
+
+function decideReqPrompt(rid) {
+  const box = document.createElement("div");
+  box.className = "modal-backdrop open";
+  box.innerHTML = `
+    <div class="modal">
+      <div class="card-title"><span>반려 사유 입력</span></div>
+      <div class="field" style="margin-bottom:12px"><input id="rejReasonInput" placeholder="반려 사유를 입력해 주세요"></div>
+      <div class="item-actions">
+        <button class="btn btn-outline" id="rejCancel">취소</button>
+        <button class="btn btn-red" id="rejSubmit">반려 확정</button>
+      </div>
+    </div>`;
+  document.body.appendChild(box);
+  box.querySelector("#rejCancel").onclick = () => box.remove();
+  box.querySelector("#rejSubmit").onclick = () => {
+    const reason = box.querySelector("#rejReasonInput").value.trim();
+    box.remove();
+    decideReq(rid, "반려", reason);
+  };
+}
+
+/* ---------------- 3. DRIVE LOGS & APPROVAL ---------------- */
+function renderLogs() {
+  const pendingDrafts = STATE.logs.filter(l => l.status === "미작성");
+  const ym = curMonthStr();
+  const filtered = STATE.logs.filter(l => {
+    if (LOG_VEH !== "전체" && l.vehicle_id !== LOG_VEH) return false;
+    if (LOG_PERIOD === "month") return l.date.startsWith(ym);
+    if (LOG_PERIOD === "year") return l.date.startsWith(ym.slice(0, 4));
+    return true;
+  });
+
+  const monthApprovals = STATE.approvals.filter(a => a.target_month === ym);
+  const steps = [
+    { no: 1, name: "담당 기안", role: "차량담당자" },
+    { no: 2, name: "1차 결재", role: "팀장" },
+    { no: 3, name: "2차 결재", role: "사무국장" },
+    { no: 4, name: "최종 결재", role: "관장" },
+  ];
+
+  const firstVeh = STATE.vehicles[0];
+  let html = "";
+
+  if (pendingDrafts.length) {
+    html += `<div class="card">
+      <div class="card-title"><span>✍️ 반납 후 작성할 운행일지 (${pendingDrafts.length}건)</span></div>
+      <div class="item-list">
+        ${pendingDrafts.map(d => `
+          <div class="item-row">
+            <div class="item-top">
+              <span class="item-title">${d.date} · ${d.vehicle_id} (${d.driver_name})</span>
+              <button class="btn btn-primary btn-sm" onclick="fillLogFromDraft('${d.log_id}')">불러와서 작성</button>
+            </div>
+            <div class="item-meta">${d.purpose} · 출발 ${fmtKm(d.start_km)}</div>
+          </div>
+        `).join("")}
+      </div>
+    </div>`;
+  }
+
+  html += `
+    <div class="card no-print">
+      <div class="card-title"><span>📝 운행일지 작성</span></div>
+      <form class="form-grid" onsubmit="submitLog(event)">
+        <input type="hidden" id="logId" value="">
+        <input type="hidden" id="logReqId" value="">
+        <div class="form-grid cols-2">
+          <div class="field"><label>차량번호</label>
+            <select id="logVeh" onchange="suggestStartKm()">
+              ${STATE.vehicles.map(v => `<option value="${v.vehicle_id}">${v.vehicle_id} (${v.model})</option>`).join("")}
+            </select>
+          </div>
+          <div class="field"><label>운행일자</label><input id="logDate" type="date" value="${todayStr()}" required></div>
+        </div>
+        <div class="form-grid cols-2">
+          <div class="field"><label>출발 시간</label><input id="logDep" type="time" value="09:00"></div>
+          <div class="field"><label>도착 시간</label><input id="logArr" type="time" value="11:00"></div>
+        </div>
+        <div class="form-grid cols-2">
+          <div class="field"><label>목적지</label><input id="logDest" placeholder="예: 강동구청" required></div>
+          <div class="field"><label>운행목적</label><input id="logPurp" placeholder="예: 사업 회의 참석" required></div>
+        </div>
+        <div class="form-grid cols-2">
+          <div class="field"><label>출발 km (직전 km 자동제안)</label><input id="logStartKm" type="number" value="${firstVeh ? firstVeh.current_mileage : 0}" oninput="calcDist()" required></div>
+          <div class="field"><label>도착 km</label><input id="logEndKm" type="number" value="${firstVeh ? firstVeh.current_mileage : 0}" oninput="calcDist()" required></div>
+        </div>
+        <div class="form-grid cols-2">
+          <div class="field"><label>동승자 / 비고</label><input id="logComp" placeholder="동승자 성명"></div>
+          <div class="field"><label>하이패스 잔액 (원)</label><input id="logHipass" type="number" value="0"></div>
+        </div>
+        <div class="item-meta" id="logDistPreview">주행거리: 0 km</div>
+        <button class="btn btn-primary" type="submit">운행일지 저장</button>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>📑 ${ym} 월별 운행일지 및 결재</span>
+        <button class="btn btn-soft btn-sm no-print" onclick="window.print()">🖨️ 인쇄 / PDF 출력</button>
+      </div>
+      <div class="approval-line">
+        ${steps.map(s => {
+          const hit = monthApprovals.find(a => a.step_no === s.no);
+          const canSign = !hit && CUR_USER.position === s.role;
+          return `
+            <div class="appr-box">
+              <div class="appr-step">${s.name} (${s.role})</div>
+              <div class="appr-name">${hit ? hit.actor_name : "미결재"}</div>
+              <div class="appr-state">${hit ? `<span class="badge b-green">${hit.decision}</span>` : (canSign ? `<button class="btn btn-primary btn-sm no-print" onclick="signMonth('${ym}',${s.no},'${s.name}')">결재하기</button>` : `<span class="item-meta">대기</span>`)}</div>
+            </div>`;
+        }).join("")}
+      </div>
+
+      <div class="item-actions no-print" style="margin:10px 0">
+        <select style="width:auto;min-height:38px" onchange="LOG_VEH=this.value;renderLogs()">
+          <option value="전체" ${LOG_VEH==="전체"?"selected":""}>전체 차량</option>
+          ${STATE.vehicles.map(v => `<option value="${v.vehicle_id}" ${LOG_VEH===v.vehicle_id?"selected":""}>${v.vehicle_id}</option>`).join("")}
+        </select>
+        <select style="width:auto;min-height:38px" onchange="LOG_PERIOD=this.value;renderLogs()">
+          <option value="month" ${LOG_PERIOD==="month"?"selected":""}>이번 달</option>
+          <option value="year" ${LOG_PERIOD==="year"?"selected":""}>올해 전체</option>
+          <option value="all" ${LOG_PERIOD==="all"?"selected":""}>전체 기간</option>
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>일자</th><th>차량</th><th>운전자</th><th>목적지</th><th>주행(km)</th><th>하이패스</th><th>상태</th></tr></thead>
+          <tbody>
+            ${filtered.map(l => `
+              <tr>
+                <td>${l.date}</td><td>${l.vehicle_id}</td><td>${l.driver_name}</td>
+                <td>${l.destination || l.purpose}</td>
+                <td>${l.start_km}→${l.end_km} (${l.distance_km}km)</td>
+                <td>${fmtWon(l.hipass_balance)}</td>
+                <td>${statusBadge(l.status)}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+  document.getElementById("view-logs").innerHTML = html;
+}
+
+function suggestStartKm() {
+  const vid = document.getElementById("logVeh").value;
+  const v = STATE.vehicles.find(x => x.vehicle_id === vid);
+  if (v) {
+    document.getElementById("logStartKm").value = v.current_mileage;
+    document.getElementById("logEndKm").value = v.current_mileage;
+    calcDist();
+  }
+}
+
+function calcDist() {
+  const s = Number(document.getElementById("logStartKm").value || 0);
+  const e = Number(document.getElementById("logEndKm").value || 0);
+  document.getElementById("logDistPreview").textContent = `주행거리: ${Math.max(0, e - s)} km`;
+}
+
+function fillLogFromDraft(lid) {
+  const d = STATE.logs.find(l => l.log_id === lid);
+  if (!d) return;
+  document.getElementById("logId").value = d.log_id;
+  document.getElementById("logReqId").value = d.request_id || "";
+  document.getElementById("logVeh").value = d.vehicle_id;
+  document.getElementById("logDate").value = d.date;
+  document.getElementById("logDep").value = d.depart_time || "09:00";
+  document.getElementById("logArr").value = d.arrival_time || "11:00";
+  document.getElementById("logDest").value = d.destination || "";
+  document.getElementById("logPurp").value = d.purpose || "";
+  document.getElementById("logStartKm").value = d.start_km;
+  document.getElementById("logEndKm").value = d.start_km;
+  calcDist();
+  showToast("승인된 운행 신청을 불러왔습니다. 도착 정보를 입력해 주세요.");
+}
+
+async function submitLog(e) {
+  e.preventDefault();
+  try {
+    await apiPost("api/logs", {
+      log_id: document.getElementById("logId").value,
+      request_id: document.getElementById("logReqId").value,
+      vehicle_id: document.getElementById("logVeh").value,
+      date: document.getElementById("logDate").value,
+      driver_id: CUR_USER.user_id,
+      driver_name: CUR_USER.name,
+      team: CUR_USER.team,
+      depart_time: document.getElementById("logDep").value,
+      arrival_time: document.getElementById("logArr").value,
+      destination: document.getElementById("logDest").value,
+      purpose: document.getElementById("logPurp").value,
+      start_km: document.getElementById("logStartKm").value,
+      end_km: document.getElementById("logEndKm").value,
+      companion: document.getElementById("logComp").value,
+      hipass_balance: document.getElementById("logHipass").value,
+    });
+    showToast("운행일지가 저장되었습니다.");
+    render();
+  } catch (err) { showToast(err.message); }
+}
+
+async function signMonth(ym, stepNo, stepName) {
+  try {
+    await apiPost("api/approvals", {
+      target_month: ym, vehicle_id: "전체",
+      step_no: stepNo, step_name: stepName,
+      actor_id: CUR_USER.user_id, actor_name: CUR_USER.name,
+      decision: "승인"
+    });
+    showToast(`${stepName} 결재가 완료되었습니다.`);
+    render();
+  } catch (err) { showToast(err.message); }
+}
+
+/* ---------------- 4. MAINTENANCE & ACCIDENTS (v1.1) ---------------- */
+function renderMaint() {
+  let html = (GAS_STATUS === "auth_required") ? `<div class="callout warn"><strong>⚠️ Google Apps Script 연결 대기 중</strong><span>GAS 웹 앱 배포 시 액세스 권한을 <b>모든 사용자(Anyone)</b>로 설정하고 <code>Code.gs</code>를 배포해야 시트 데이터가 불러와집니다.</span></div>` : ``;
+  html += `
+    <div class="subtabs">
+      <button class="subtab ${MAINT_SUB==='fuel'?'active':''}" onclick="MAINT_SUB='fuel';renderMaint()">⛽ 주유 관리</button>
+      <button class="subtab ${MAINT_SUB==='repair'?'active':''}" onclick="MAINT_SUB='repair';renderMaint()">🔧 정비·점검</button>
+      <button class="subtab ${MAINT_SUB==='accident'?'active':''}" onclick="MAINT_SUB='accident';renderMaint()">🚨 사고 경위서 (v1.1)</button>
+    </div>
+  `;
+
+  if (MAINT_SUB === "fuel") {
+    html += `
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title"><span>⛽ 주유 기록 입력</span></div>
+          <form class="form-grid" onsubmit="submitFuel(event)">
+            <div class="form-grid cols-2">
+              <div class="field"><label>차량</label><select id="fuelVeh">${STATE.vehicles.map(v=>`<option value="${v.vehicle_id}">${v.vehicle_id}</option>`).join("")}</select></div>
+              <div class="field"><label>주유일</label><input id="fuelDate" type="date" value="${todayStr()}" required></div>
+            </div>
+            <div class="form-grid cols-2">
+              <div class="field"><label>주유금액 (원)</label><input id="fuelWon" type="number" placeholder="60000" required></div>
+              <div class="field"><label>주유량 (L)</label><input id="fuelLiter" type="number" step="0.1" placeholder="36.5" required></div>
+            </div>
+            <div class="form-grid cols-2">
+              <div class="field"><label>주유소명</label><input id="fuelStation" placeholder="예: 강동셀프주유소"></div>
+              <div class="field"><label>주유 시 주행거리(km)</label><input id="fuelKm" type="number" placeholder="선택"></div>
+            </div>
+            <div class="field"><label>비고</label><input id="fuelNote" placeholder="특이사항"></div>
+            <button class="btn btn-primary" type="submit">주유 기록 저장</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>주유 내역 (${STATE.fuel.length}건)</span></div>
+          <div class="item-list">
+            ${STATE.fuel.map(f => `
+              <div class="item-row">
+                <div class="item-top"><span class="item-title">${f.date} · ${f.vehicle_id}</span><span class="badge b-blue">${fmtWon(f.amount_won)}</span></div>
+                <div class="item-meta">${f.liter}L · 단가 ${fmtWon(f.unit_price)}/L · ${f.station || "주유소 미기재"}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      </div>`;
+  } else if (MAINT_SUB === "repair") {
+    html += `
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title"><span>🔧 정비·점검 기록</span></div>
+          <form class="form-grid" onsubmit="submitMaint(event)">
+            <div class="form-grid cols-2">
+              <div class="field"><label>차량</label><select id="mntVeh">${STATE.vehicles.map(v=>`<option value="${v.vehicle_id}">${v.vehicle_id}</option>`).join("")}</select></div>
+              <div class="field"><label>수리 사유</label>
+                <select id="mntReason"><option>정기점검 및 검사</option><option>노후화</option><option>차량사고</option><option>기타</option></select>
+              </div>
+            </div>
+            <div class="form-grid cols-2">
+              <div class="field"><label>입고일</label><input id="mntIn" type="date" value="${todayStr()}" required></div>
+              <div class="field"><label>출고일</label><input id="mntOut" type="date" value="${todayStr()}"></div>
+            </div>
+            <div class="field"><label>수리·점검 내역</label><textarea id="mntDetail" placeholder="교체 부품 및 점검 내용" required></textarea></div>
+            <div class="form-grid cols-2">
+              <div class="field"><label>총 지출액 (원)</label><input id="mntTotal" type="number" value="0"></div>
+              <div class="field"><label>보험처리 여부</label><select id="mntIns"><option value="0">아니오</option><option value="1">예 (보험처리)</option></select></div>
+            </div>
+            <div class="form-grid cols-2">
+              <div class="field"><label>복지관 부담금</label><input id="mntOrg" type="number" value="0"></div>
+              <div class="field"><label>직원 부담금</label><input id="mntStaff" type="number" value="0"></div>
+            </div>
+            <div class="field"><label>다음 정기점검 예정일</label><input id="mntNext" type="date"></div>
+            <button class="btn btn-primary" type="submit">정비 기록 저장</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>정비 이력 (${STATE.maintenance.length}건)</span></div>
+          <div class="item-list">
+            ${STATE.maintenance.map(m => `
+              <div class="item-row">
+                <div class="item-top"><span class="item-title">${m.in_date} · ${m.vehicle_id} (${m.reason})</span><span class="badge b-orange">${fmtWon(m.cost_total)}</span></div>
+                <div class="item-meta">${m.detail}</div>
+                <div class="item-meta">기관부담 ${fmtWon(m.self_pay_org)} · 직원부담 ${fmtWon(m.self_pay_staff)}${m.next_due_date ? ` · 다음점검 ${m.next_due_date}` : ""}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      </div>`;
+  } else {
+    const firstVid = STATE.vehicles[0]?.vehicle_id || "";
+    html += `
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title"><span>🚨 사고 경위서 작성 (v1.1)</span></div>
+          <form class="form-grid" onsubmit="submitAccident(event)">
+            <div class="form-grid cols-2">
+              <div class="field"><label>차량</label><select id="accVeh" onchange="showAccInsBanner()">${STATE.vehicles.map(v=>`<option value="${v.vehicle_id}">${v.vehicle_id}</option>`).join("")}</select></div>
+              <div class="field"><label>사고일자</label><input id="accDate" type="date" value="${todayStr()}" required></div>
+            </div>
+            <div id="accInsBanner"></div>
+            <div class="field"><label>사고 장소</label><input id="accLoc" placeholder="예: 강동구 올림픽로 741 앞" required></div>
+            <div class="field"><label>가해 / 피해 구분</label>
+              <select id="accRole"><option value="피해">피해 사고 (상대방 과실)</option><option value="가해">가해 사고 (당사 과실)</option></select>
+            </div>
+            <div class="field"><label><input type="checkbox" id="accPersonYn" style="width:auto;min-height:auto;margin-right:6px" onchange="document.getElementById('accPersonWrap').style.display=this.checked?'':'none'"> 대인 사고 발생</label></div>
+            <div class="field" id="accPersonWrap" style="display:none"><label>대인 피해·가해 상세</label><textarea id="accPersonDetail" placeholder="상대방 인적사항, 부상 정도, 이송 병원 등"></textarea></div>
+            <div class="field"><label><input type="checkbox" id="accPropYn" checked style="width:auto;min-height:auto;margin-right:6px" onchange="document.getElementById('accPropWrap').style.display=this.checked?'':'none'"> 대물 사고 발생</label></div>
+            <div class="field" id="accPropWrap"><label>대물 피해·가해 상세</label><textarea id="accPropDetail" placeholder="파손 부위, 상대 차량번호/차종 등"></textarea></div>
+            <div class="form-grid cols-2">
+              <div class="field"><label>상대방 성명</label><input id="accCpName" placeholder="성명"></div>
+              <div class="field"><label>상대방 연락처</label><input id="accCpPhone" placeholder="010-0000-0000"></div>
+            </div>
+            <div class="form-grid cols-2">
+              <div class="field"><label>상대방 보험사</label><input id="accCpIns" placeholder="보험사명"></div>
+              <div class="field"><label>보험 접수번호</label><input id="accClaimNo" placeholder="접수번호"></div>
+            </div>
+            <div class="field"><label>사고 경위 상세</label><textarea id="accDesc" placeholder="시간순으로 사고 경위를 자세히 적어 주세요" required></textarea></div>
+            <button class="btn btn-red" type="submit">사고 경위서 저장</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>사고 이력 (${STATE.accidents.length}건)</span></div>
+          <div class="item-list">
+            ${STATE.accidents.map(a => `
+              <div class="item-row">
+                <div class="item-top">
+                  <span class="item-title">${a.date} · ${a.vehicle_id}</span>
+                  <span class="badge ${a.accident_role==='가해'?'b-red':'b-orange'}">${a.accident_role} · ${a.damage_person_yn?'대인 ':''}${a.damage_property_yn?'대물':''}</span>
+                </div>
+                <div class="item-meta">장소: ${a.location} · 운전자: ${a.driver_name}</div>
+                <div class="item-meta">${a.description}</div>
+                ${a.claim_number ? `<div class="item-meta">접수번호 ${a.claim_number} · 처리금액 ${fmtWon(a.processed_amount)}</div>` : ""}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      </div>`;
+  }
+
+  document.getElementById("view-maint").innerHTML = html;
+  if (MAINT_SUB === "accident") showAccInsBanner();
+}
+
+function showAccInsBanner() {
+  const vid = document.getElementById("accVeh")?.value;
+  const box = document.getElementById("accInsBanner");
+  if (!vid || !box) return;
+  const ins = STATE.insurances.find(i => i.vehicle_id === vid);
+  if (!ins) {
+    box.innerHTML = `<div class="callout warn"><strong>등록된 보험 정보 없음</strong></div>`;
+    return;
+  }
+  box.innerHTML = `
+    <div class="callout info">
+      <strong>📞 ${ins.company} 긴급 사고접수 (${ins.policy_number || "증권번호 미기재"})</strong>
+      <div class="item-actions">
+        ${ins.claim_phone ? `<a class="btn btn-red btn-sm" href="tel:${ins.claim_phone}">사고접수 ${ins.claim_phone}</a>` : ""}
+        ${ins.company_phone ? `<a class="btn btn-outline btn-sm" href="tel:${ins.company_phone}">고객센터 ${ins.company_phone}</a>` : ""}
+        ${ins.agent_phone ? `<a class="btn btn-outline btn-sm" href="tel:${ins.agent_phone}">담당자 ${ins.agent_name}</a>` : ""}
+      </div>
+    </div>`;
+}
+
+async function submitFuel(e) {
+  e.preventDefault();
+  try {
+    await apiPost("api/fuel", {
+      vehicle_id: document.getElementById("fuelVeh").value,
+      date: document.getElementById("fuelDate").value,
+      amount_won: document.getElementById("fuelWon").value,
+      liter: document.getElementById("fuelLiter").value,
+      station: document.getElementById("fuelStation").value,
+      mileage_at_fuel: document.getElementById("fuelKm").value,
+      note: document.getElementById("fuelNote").value,
+    });
+    showToast("주유 기록이 저장되었습니다.");
+    render();
+  } catch (err) { showToast(err.message); }
+}
+
+async function submitMaint(e) {
+  e.preventDefault();
+  try {
+    await apiPost("api/maintenance", {
+      vehicle_id: document.getElementById("mntVeh").value,
+      reason: document.getElementById("mntReason").value,
+      in_date: document.getElementById("mntIn").value,
+      out_date: document.getElementById("mntOut").value,
+      detail: document.getElementById("mntDetail").value,
+      cost_total: document.getElementById("mntTotal").value,
+      insurance_claim: document.getElementById("mntIns").value === "1",
+      self_pay_org: document.getElementById("mntOrg").value,
+      self_pay_staff: document.getElementById("mntStaff").value,
+      next_due_date: document.getElementById("mntNext").value,
+    });
+    showToast("정비·점검 기록이 저장되었습니다.");
+    render();
+  } catch (err) { showToast(err.message); }
+}
+
+async function submitAccident(e) {
+  e.preventDefault();
+  try {
+    await apiPost("api/accidents", {
+      vehicle_id: document.getElementById("accVeh").value,
+      date: document.getElementById("accDate").value,
+      driver_id: CUR_USER.user_id,
+      driver_name: CUR_USER.name,
+      location: document.getElementById("accLoc").value,
+      accident_role: document.getElementById("accRole").value,
+      damage_person_yn: document.getElementById("accPersonYn").checked,
+      damage_person_detail: document.getElementById("accPersonDetail").value,
+      damage_property_yn: document.getElementById("accPropYn").checked,
+      damage_property_detail: document.getElementById("accPropDetail").value,
+      counterpart_name: document.getElementById("accCpName").value,
+      counterpart_phone: document.getElementById("accCpPhone").value,
+      counterpart_insurance: document.getElementById("accCpIns").value,
+      claim_number: document.getElementById("accClaimNo").value,
+      description: document.getElementById("accDesc").value,
+    });
+    showToast("사고 경위서가 저장되었습니다.");
+    render();
+  } catch (err) { showToast(err.message); }
+}
+
+/* ---------------- 5. VEHICLES & INSURANCE ---------------- */
+function renderVehicles() {
+  let html = (GAS_STATUS === "auth_required") ? `<div class="callout warn"><strong>⚠️ Google Apps Script 연결 대기 중</strong><span>GAS 웹 앱 배포 시 액세스 권한을 <b>모든 사용자(Anyone)</b>로 설정하고 <code>Code.gs</code>를 배포해야 시트 데이터가 불러와집니다.</span></div>` : ``;
+  html += `
+    <div class="two-col">
+      <div class="card">
+        <div class="card-title"><span>🚐 등록 차량 (${STATE.vehicles.length}대)</span></div>
+        <div class="item-list">
+          ${STATE.vehicles.map(v => {
+            const d = dDay(v.insurance_end);
+            const dBadge = (d !== null && d <= 30) ? `<span class="badge b-red">보험 D-${d}</span>` : "";
+            return `
+              <div class="item-row">
+                <div class="item-top">
+                  <span class="item-title">${v.vehicle_id} · ${v.model}</span>
+                  <div>${statusBadge(v.status)} ${dBadge}</div>
+                </div>
+                <div class="item-meta">등록일 ${v.register_date} · 누적 ${fmtKm(v.current_mileage)} · 하이패스 ${v.hipass_id || "-"}</div>
+                <div class="item-meta">보험기간: ${v.insurance_start || "-"} ~ ${v.insurance_end || "-"}</div>
+                ${isManager() ? `
+                  <div class="item-actions">
+                    <select style="width:auto;min-height:36px;font-size:13px" onchange="changeVehStatus('${v.vehicle_id}', this.value)">
+                      ${["운행가능","정비중","사고처리중","폐차"].map(s=>`<option value="${s}" ${v.status===s?"selected":""}>${s}</option>`).join("")}
+                    </select>
+                  </div>` : ""}
+              </div>`;
+          }).join("")}
+        </div>
+        ${isManager() ? `
+          <hr style="border:none;border-top:1px solid var(--sep);margin:14px 0">
+          <div class="card-title" style="font-size:var(--fs-base)"><span>+ 신규 차량 등록</span></div>
+          <form class="form-grid" onsubmit="submitVehicle(event)">
+            <div class="form-grid cols-2">
+              <div class="field"><label>차량번호</label><input id="vehId" placeholder="예: 123가4567" required></div>
+              <div class="field"><label>차종/모델명</label><input id="vehModel" placeholder="예: 카니발 하이브리드" required></div>
+            </div>
+            <div class="form-grid cols-2">
+              <div class="field"><label>현재 주행거리(km)</label><input id="vehKm" type="number" value="0"></div>
+              <div class="field"><label>하이패스 단말기</label><input id="vehHipass" placeholder="HP-..."></div>
+            </div>
+            <button class="btn btn-primary" type="submit">차량 등록</button>
+          </form>` : ""}
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🛡️ 보험 이력 및 긴급 연락처</span></div>
+        <div class="item-list">
+          ${STATE.insurances.map(i => `
+            <div class="item-row">
+              <div class="item-top"><span class="item-title">${i.vehicle_id} · ${i.company}</span><span class="badge b-blue">${fmtWon(i.premium)}</span></div>
+              <div class="item-meta">기간 ${i.start_date} ~ ${i.end_date} · 증권 ${i.policy_number || "-"}</div>
+              <div class="item-meta">대인 ${i.coverage_liability_person} · 대물 ${i.coverage_liability_property} · 자차 ${i.coverage_self_car} (부담금 ${fmtWon(i.deductible)})</div>
+              <div class="item-actions">
+                ${i.claim_phone ? `<a class="btn btn-soft btn-sm" href="tel:${i.claim_phone}">사고접수 ${i.claim_phone}</a>` : ""}
+                ${i.agent_phone ? `<a class="btn btn-outline btn-sm" href="tel:${i.agent_phone}">설계사 ${i.agent_name}</a>` : ""}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+        ${isManager() ? `
+          <hr style="border:none;border-top:1px solid var(--sep);margin:14px 0">
+          <div class="card-title" style="font-size:var(--fs-base)"><span>+ 보험 등록/갱신</span></div>
+          <form class="form-grid" onsubmit="submitInsurance(event)">
+            <div class="form-grid cols-2">
+              <div class="field"><label>차량</label><select id="insVeh">${STATE.vehicles.map(v=>`<option value="${v.vehicle_id}">${v.vehicle_id}</option>`).join("")}</select></div>
+              <div class="field"><label>보험사명</label><input id="insComp" placeholder="예: 삼성화재" required></div>
+            </div>
+            <div class="form-grid cols-2">
+              <div class="field"><label>대표전화</label><input id="insPhone" placeholder="1588-5114"></div>
+              <div class="field"><label>사고접수 전용전화</label><input id="insClaimPhone" placeholder="1588-5114"></div>
+            </div>
+            <div class="form-grid cols-2">
+              <div class="field"><label>보험 시작일</label><input id="insStart" type="date" value="${todayStr()}" required></div>
+              <div class="field"><label>보험 만료일</label><input id="insEnd" type="date" required></div>
+            </div>
+            <div class="form-grid cols-2">
+              <div class="field"><label>보험료 (원)</label><input id="insPrem" type="number" value="1000000"></div>
+              <div class="field"><label>증권번호</label><input id="insPol" placeholder="증권번호"></div>
+            </div>
+            <button class="btn btn-primary" type="submit">보험 저장</button>
+          </form>` : ""}
+      </div>
+    </div>
+  `;
+  document.getElementById("view-vehicles").innerHTML = html;
+}
+
+async function changeVehStatus(vid, status) {
+  try {
+    await apiPost("api/vehicles/status", { vehicle_id: vid, status, scrap_date: status === "폐차" ? todayStr() : "" });
+    showToast(`${vid} 상태를 '${status}'(으)로 변경했습니다.`);
+    render();
+  } catch (err) { showToast(err.message); }
+}
+
+async function submitVehicle(e) {
+  e.preventDefault();
+  try {
+    await apiPost("api/vehicles", {
+      vehicle_id: document.getElementById("vehId").value,
+      model: document.getElementById("vehModel").value,
+      current_mileage: document.getElementById("vehKm").value,
+      hipass_id: document.getElementById("vehHipass").value,
+    });
+    showToast("신규 차량이 등록되었습니다.");
+    render();
+  } catch (err) { showToast(err.message); }
+}
+
+async function submitInsurance(e) {
+  e.preventDefault();
+  try {
+    await apiPost("api/insurance", {
+      vehicle_id: document.getElementById("insVeh").value,
+      company: document.getElementById("insComp").value,
+      company_phone: document.getElementById("insPhone").value,
+      claim_phone: document.getElementById("insClaimPhone").value,
+      start_date: document.getElementById("insStart").value,
+      end_date: document.getElementById("insEnd").value,
+      premium: document.getElementById("insPrem").value,
+      policy_number: document.getElementById("insPol").value,
+    });
+    showToast("보험 정보가 등록되었습니다.");
+    render();
+  } catch (err) { showToast(err.message); }
+}
+
+/* ---------------- AUTH MODAL ---------------- */
+function openUserModal() {
+  const list = document.getElementById("quickUserList");
+  list.innerHTML = STATE.users.map(u => `
+    <div class="item-row" style="flex-direction:row;align-items:center;justify-content:space-between">
+      <div><strong>${u.name}</strong> <span class="item-meta">(${u.user_id} · ${u.team} · ${u.position})</span></div>
+      <button class="btn ${u.user_id===CUR_USER.user_id?'btn-primary':'btn-soft'} btn-sm" onclick="switchUser('${u.user_id}')">${u.user_id===CUR_USER.user_id?'선택됨':'전환'}</button>
+    </div>
+  `).join("");
+  document.getElementById("userModal").classList.add("open");
+}
+
+function closeUserModal() { document.getElementById("userModal").classList.remove("open"); }
+
+function switchUser(uid) {
+  const u = STATE.users.find(x => x.user_id === uid);
+  if (!u) return;
+  CUR_USER = u;
+  localStorage.setItem("gdv_user_id", uid);
+  updateUserPill();
+  closeUserModal();
+  render();
+  showToast(`${u.name} (${u.position}) 화면으로 전환했습니다.`);
+}
+
+function switchAuthMode(mode) {
+  document.getElementById("authTabLogin").classList.toggle("active", mode === "login");
+  document.getElementById("authTabReg").classList.toggle("active", mode === "register");
+  document.getElementById("loginForm").style.display = mode === "login" ? "" : "none";
+  document.getElementById("regForm").style.display = mode === "register" ? "" : "none";
+}
+
+async function handleLogin(e) {
+  e.preventDefault();
+  try {
+    const res = await apiPost("api/auth/login", {
+      user_id: document.getElementById("loginUid").value,
+      password: document.getElementById("loginPw").value,
+    });
+    CUR_USER = res.user;
+    localStorage.setItem("gdv_user_id", CUR_USER.user_id);
+    updateUserPill();
+    closeUserModal();
+    render();
+    showToast(`${CUR_USER.name}님으로 로그인했습니다.`);
+  } catch (err) { showToast(err.message); }
+}
+
+async function handleRegister(e) {
+  e.preventDefault();
+  try {
+    const res = await apiPost("api/auth/register", {
+      name: document.getElementById("regName").value,
+      team: document.getElementById("regTeam").value,
+      position: document.getElementById("regPos").value,
+      phone: document.getElementById("regPhone").value,
+      email: document.getElementById("regEmail").value,
+      password: document.getElementById("regPw").value,
+    });
+    CUR_USER = res.user;
+    localStorage.setItem("gdv_user_id", CUR_USER.user_id);
+    updateUserPill();
+    closeUserModal();
+    render();
+    showToast(`회원가입 완료! 부여된 고유 ID는 ${CUR_USER.user_id}입니다.`);
+  } catch (err) { showToast(err.message); }
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") loadFromGas();
+});
+
+initPrefs();
+render();
+loadFromGas();
+</script>
+</body>
+</html>
