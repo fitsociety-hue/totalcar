@@ -443,6 +443,8 @@ const ACTION_MAP = {
   "api/auth/register": "register",
   "api/vehicles": "add_vehicle",
   "api/vehicles/status": "update_vehicle_status",
+  "api/vehicles/update": "update_vehicle",
+  "api/vehicles/delete": "delete_vehicle",
   "api/insurance": "add_insurance",
   "api/requests": "create_request",
   "api/requests/decide": "decide_request",
@@ -1195,13 +1197,15 @@ function renderVehicles() {
                   <span class="item-title">${v.vehicle_id} · ${v.model}</span>
                   <div>${statusBadge(v.status)} ${dBadge}</div>
                 </div>
-                <div class="item-meta">등록일 ${v.register_date} · 누적 ${fmtKm(v.current_mileage)} · 하이패스 ${v.hipass_id || "-"}</div>
-                <div class="item-meta">보험기간: ${v.insurance_start || "-"} ~ ${v.insurance_end || "-"}</div>
+                <div class="item-meta">등록일 ${v.register_date || "-"} · ${v.ownership || "기관소유"} · 누적 ${fmtKm(v.current_mileage)} · 하이패스 ${v.hipass_id || "-"}</div>
+                <div class="item-meta">보험기간: ${v.insurance_start || "-"} ~ ${v.insurance_end || "-"}${v.note ? ` · 비고: ${v.note}` : ""}</div>
                 ${isManager() ? `
                   <div class="item-actions">
                     <select style="width:auto;min-height:36px;font-size:13px" onchange="changeVehStatus('${v.vehicle_id}', this.value)">
                       ${["운행가능","정비중","사고처리중","폐차"].map(s=>`<option value="${s}" ${v.status===s?"selected":""}>${s}</option>`).join("")}
                     </select>
+                    <button class="btn btn-soft btn-sm" onclick="openVehEditModal('${v.vehicle_id}')">✏️ 수정</button>
+                    <button class="btn btn-danger btn-sm" onclick="deleteVehicle('${v.vehicle_id}')">🗑️ 삭제</button>
                   </div>` : ""}
               </div>`;
           }).join("")}
@@ -1269,6 +1273,90 @@ async function changeVehStatus(vid, status) {
   try {
     await apiPost("api/vehicles/status", { vehicle_id: vid, status, scrap_date: status === "폐차" ? todayStr() : "" });
     showToast(`${vid} 상태를 '${status}'(으)로 변경했습니다.`);
+    render();
+  } catch (err) { showToast(err.message); }
+}
+
+function openVehEditModal(vid) {
+  const v = STATE.vehicles.find(x => x.vehicle_id === vid);
+  if (!v) return;
+  let backdrop = document.getElementById("vehEditModal");
+  if (!backdrop) {
+    backdrop = document.createElement("div");
+    backdrop.id = "vehEditModal";
+    backdrop.className = "modal-backdrop open";
+    document.body.appendChild(backdrop);
+  }
+  backdrop.innerHTML = `
+    <div class="modal">
+      <div class="card-title"><span>✏️ 차량 정보 수정</span><button class="btn btn-outline btn-sm" onclick="closeVehEditModal()">닫기</button></div>
+      <form class="form-grid" onsubmit="submitVehEdit(event, '${v.vehicle_id}')">
+        <div class="form-grid cols-2">
+          <div class="field"><label>차량번호</label><input id="evId" value="${v.vehicle_id}" required></div>
+          <div class="field"><label>차종/모델명</label><input id="evModel" value="${v.model || ""}" required></div>
+        </div>
+        <div class="form-grid cols-2">
+          <div class="field"><label>등록일</label><input id="evRegDate" type="date" value="${v.register_date || ""}"></div>
+          <div class="field"><label>소유구분</label>
+            <select id="evOwner">
+              ${["기관소유","임차","리스"].map(o => `<option value="${o}" ${(v.ownership||"기관소유")===o?"selected":""}>${o}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+        <div class="form-grid cols-2">
+          <div class="field"><label>누적 주행거리(km)</label><input id="evKm" type="number" value="${Number(v.current_mileage || 0)}"></div>
+          <div class="field"><label>하이패스 단말기</label><input id="evHipass" value="${v.hipass_id || ""}"></div>
+        </div>
+        <div class="form-grid cols-2">
+          <div class="field"><label>보험 시작일</label><input id="evInsStart" type="date" value="${v.insurance_start || ""}"></div>
+          <div class="field"><label>보험 만료일</label><input id="evInsEnd" type="date" value="${v.insurance_end || ""}"></div>
+        </div>
+        <div class="form-grid cols-2">
+          <div class="field"><label>차량 상태</label>
+            <select id="evStatus">
+              ${["운행가능","정비중","사고처리중","폐차"].map(s => `<option value="${s}" ${v.status===s?"selected":""}>${s}</option>`).join("")}
+            </select>
+          </div>
+          <div class="field"><label>비고</label><input id="evNote" value="${v.note || ""}" placeholder="특이사항"></div>
+        </div>
+        <button class="btn btn-primary" type="submit">수정 내용 저장</button>
+      </form>
+    </div>`;
+  backdrop.classList.add("open");
+}
+
+function closeVehEditModal() {
+  const el = document.getElementById("vehEditModal");
+  if (el) el.classList.remove("open");
+}
+
+async function submitVehEdit(e, origVid) {
+  e.preventDefault();
+  try {
+    await apiPost("api/vehicles/update", {
+      orig_vehicle_id: origVid,
+      vehicle_id: document.getElementById("evId").value,
+      model: document.getElementById("evModel").value,
+      register_date: document.getElementById("evRegDate").value,
+      ownership: document.getElementById("evOwner").value,
+      current_mileage: document.getElementById("evKm").value,
+      hipass_id: document.getElementById("evHipass").value,
+      insurance_start: document.getElementById("evInsStart").value,
+      insurance_end: document.getElementById("evInsEnd").value,
+      status: document.getElementById("evStatus").value,
+      note: document.getElementById("evNote").value,
+    });
+    closeVehEditModal();
+    showToast("차량 정보가 수정되었습니다.");
+    render();
+  } catch (err) { showToast(err.message); }
+}
+
+async function deleteVehicle(vid) {
+  if (!confirm(`${vid} 차량을 삭제할까요? 삭제 후에는 복구할 수 없습니다.`)) return;
+  try {
+    await apiPost("api/vehicles/delete", { vehicle_id: vid });
+    showToast(`${vid} 차량이 삭제되었습니다.`);
     render();
   } catch (err) { showToast(err.message); }
 }

@@ -161,6 +161,58 @@ function doPost(e) {
     return jsonOut({ ok: true, state: fetchAllState(ss) });
   }
 
+  if (action === "update_vehicle") {
+    const origVid = String(d.orig_vehicle_id || d.vehicle_id || "").trim();
+    const vid = String(d.vehicle_id || "").trim();
+    const model = String(d.model || "").trim();
+    if (!origVid || !vid || !model) return jsonOut({ ok: false, error: "차량번호와 차종을 입력해 주세요." });
+    const sh = ss.getSheetByName("Vehicles");
+    const vals = sh.getDataRange().getValues();
+    if (origVid !== vid && vals.slice(1).some(r => r[0] === vid)) {
+      return jsonOut({ ok: false, error: "이미 등록된 차량번호(" + vid + ")입니다." });
+    }
+    for (let i = 1; i < vals.length; i++) {
+      if (vals[i][0] === origVid) {
+        sh.getRange(i + 1, 1, 1, 11).setValues([[
+          vid,
+          d.register_date || vals[i][1],
+          model,
+          d.ownership || "기관소유",
+          d.insurance_start || "",
+          d.insurance_end || "",
+          d.status || "운행가능",
+          (d.status === "폐차") ? todayStr : "",
+          Number(d.current_mileage || 0),
+          d.hipass_id || "",
+          d.note || ""
+        ]]);
+      }
+    }
+    if (origVid !== vid) {
+      ["Insurance", "DriveRequests", "DriveLogs", "Fuel", "Maintenance", "Accidents", "ApprovalLogs"].forEach(sName => {
+        const sSh = ss.getSheetByName(sName);
+        if (!sSh || sSh.getLastRow() < 2) return;
+        const sVals = sSh.getDataRange().getValues();
+        const colIdx = sVals[0].indexOf("vehicle_id");
+        if (colIdx < 0) return;
+        for (let r = 1; r < sVals.length; r++) {
+          if (sVals[r][colIdx] === origVid) sSh.getRange(r + 1, colIdx + 1).setValue(vid);
+        }
+      });
+    }
+    return jsonOut({ ok: true, state: fetchAllState(ss) });
+  }
+
+  if (action === "delete_vehicle") {
+    const vid = String(d.vehicle_id || "").trim();
+    const sh = ss.getSheetByName("Vehicles");
+    const vals = sh.getDataRange().getValues();
+    for (let i = vals.length - 1; i >= 1; i--) {
+      if (vals[i][0] === vid) sh.deleteRow(i + 1);
+    }
+    return jsonOut({ ok: true, state: fetchAllState(ss) });
+  }
+
   if (action === "add_insurance") {
     const iid = nextId(ss, "Insurance", "INS");
     ss.getSheetByName("Insurance").appendRow([iid, d.vehicle_id, d.company, d.company_phone || "", d.claim_phone || "", "", "", d.policy_number || "", d.start_date, d.end_date, Number(d.premium || 0), "일시납", "", "무한", "5억원", "1억원", "가입", 200000]);
