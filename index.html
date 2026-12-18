@@ -399,7 +399,7 @@ function initPrefs() {
     document.getElementById("contrastBtn").classList.add("active");
   }
   const savedUid = localStorage.getItem("gdv_user_id") || "1001";
-  CUR_USER = STATE.users.find(u => u.user_id === savedUid) || STATE.users[0] || { user_id:"1001", name:"김용필", team:"전략기획팀", position:"팀장" };
+  CUR_USER = STATE.users.find(u => String(u.user_id) === String(savedUid)) || STATE.users[0] || { user_id:"1001", name:"김용필", team:"전략기획팀", position:"팀장" };
   updateUserPill();
 }
 
@@ -540,7 +540,7 @@ function renderDashboard() {
   const ym = curMonthStr();
   const availCount = STATE.vehicles.filter(v => v.status === "운행가능").length;
   const pendingReq = STATE.requests.filter(r => r.approval_status === "대기").length;
-  const myPendingLogs = STATE.logs.filter(l => l.status === "미작성" && (isManager() || l.driver_id === CUR_USER.user_id));
+  const myPendingLogs = STATE.logs.filter(l => l.status === "미작성" && (isManager() || String(l.driver_id) === String(CUR_USER.user_id)));
   const monthFuel = STATE.fuel.filter(f => f.date.startsWith(ym)).reduce((s, f) => s + Number(f.amount_won || 0), 0);
   const monthMaint = STATE.maintenance.filter(m => m.in_date.startsWith(ym)).reduce((s, m) => s + Number(m.cost_total || 0), 0);
 
@@ -1311,7 +1311,7 @@ function openUserModal() {
   list.innerHTML = STATE.users.map(u => `
     <div class="item-row" style="flex-direction:row;align-items:center;justify-content:space-between">
       <div><strong>${u.name}</strong> <span class="item-meta">(${u.user_id} · ${u.team} · ${u.position})</span></div>
-      <button class="btn ${u.user_id===CUR_USER.user_id?'btn-primary':'btn-soft'} btn-sm" onclick="switchUser('${u.user_id}')">${u.user_id===CUR_USER.user_id?'선택됨':'전환'}</button>
+      <button class="btn ${String(u.user_id)===String(CUR_USER.user_id)?'btn-primary':'btn-soft'} btn-sm" onclick="switchUser('${u.user_id}')">${String(u.user_id)===String(CUR_USER.user_id)?'선택됨':'전환'}</button>
     </div>
   `).join("");
   document.getElementById("userModal").classList.add("open");
@@ -1320,7 +1320,7 @@ function openUserModal() {
 function closeUserModal() { document.getElementById("userModal").classList.remove("open"); }
 
 function switchUser(uid) {
-  const u = STATE.users.find(x => x.user_id === uid);
+  const u = STATE.users.find(x => String(x.user_id) === String(uid));
   if (!u) return;
   CUR_USER = u;
   localStorage.setItem("gdv_user_id", uid);
