@@ -1352,10 +1352,35 @@ async function submitVehEdit(e, origVid) {
   } catch (err) { showToast(err.message); }
 }
 
-async function deleteVehicle(vid) {
-  if (!confirm(`${vid} 차량을 삭제할까요? 삭제 후에는 복구할 수 없습니다.`)) return;
+function deleteVehicle(vid) {
+  let backdrop = document.getElementById("vehDeleteModal");
+  if (!backdrop) {
+    backdrop = document.createElement("div");
+    backdrop.id = "vehDeleteModal";
+    backdrop.className = "modal-backdrop open";
+    document.body.appendChild(backdrop);
+  }
+  backdrop.innerHTML = `
+    <div class="modal">
+      <div class="card-title"><span>🗑️ 차량 삭제 확인</span><button class="btn btn-outline btn-sm" onclick="closeVehDeleteModal()">닫기</button></div>
+      <p style="font-size:var(--fs-sm);color:var(--text-muted);margin-bottom:14px"><b>${vid}</b> 차량을 정말 삭제할까요? 삭제 후에는 복구할 수 없습니다.</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="btn btn-outline btn-sm" onclick="closeVehDeleteModal()">취소</button>
+        <button class="btn btn-danger btn-sm" onclick="confirmDeleteVehicle('${vid}')">삭제하기</button>
+      </div>
+    </div>`;
+  backdrop.classList.add("open");
+}
+
+function closeVehDeleteModal() {
+  const el = document.getElementById("vehDeleteModal");
+  if (el) el.classList.remove("open");
+}
+
+async function confirmDeleteVehicle(vid) {
   try {
     await apiPost("api/vehicles/delete", { vehicle_id: vid });
+    closeVehDeleteModal();
     showToast(`${vid} 차량이 삭제되었습니다.`);
     render();
   } catch (err) { showToast(err.message); }
